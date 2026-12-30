@@ -1,0 +1,194 @@
+# When a version in VERSION.json changes on main, builds the setup and puts it into a DRAFT GitHub Release,
+# with notes made from the commits.
+# Nothing reaches users until you click "Publish release", which also creates the tag.
+# Actions → Release → Run workflow builds an unpublished version again.
+# See docs/contents/03_RELEASING.md.
+#
+# Needs one repository secret:
+#   KIYOKO_UPDATE_KEY   contents of the update key file
+#
+# VERSION.json is in the release too, the "Check for updates" button reads it there.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# two pushes shortly after each other wait for each other
+concurrency: release
+
+jobs:
+  # "Run workflow" always goes on, a push only when a version itself changed.
+  version:
+    # Not in forks, they don't have the key
+    if: github.repository == 'kiyokosmacro/mighty-omega'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Did a version change?
+        id: check
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          versions_at() { git show "$1:VERSION.json" 2>/dev/null | jq -r '"\(.macro) \(.pvp) \(.cook)"' 2>/dev/null; }
+          now="$(versions_at HEAD)"
+          before="$(versions_at "$BEFORE" || true)"
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ "$now" != "$before" ]; then
+            echo "Releasing $now (was ${before:-nothing})"
+            echo "changed=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "The versions are still $now, so no release."
+            echo "changed=false" >>"$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags and history, for the notes
+
+      - name: Check the version
+        id: check
+        shell: bash
+        run: |
+          macro="$(sed -nE 's/.*"macro": *"([^"]*)".*/\1/p' VERSION.json)"
+          pvp="$(sed -nE 's/.*"pvp": *"([^"]*)".*/\1/p' VERSION.json)"
+          cook="$(sed -nE 's/.*"cook": *"([^"]*)".*/\1/p' VERSION.json)"
+          for version in "$macro" "$pvp" "$cook"; do
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "The versions in VERSION.json should look like 1.2.3, not: $version" >&2
+              exit 1
+            fi
+          done
+          # "none" when there is no release with this version yet
+          draft="$(gh release view "v$macro" --json isDraft --jq .isDraft 2>/dev/null || echo none)"
+          if [ "$draft" = "false" ]; then
+            echo "v$macro is already published. Raise \"macro\" in VERSION.json to make a new release, also when only PvP or AutoCook changed." >&2
+            exit 1
+          fi
+          echo "macro=$macro" >>"$GITHUB_OUTPUT"
+          echo "draft=$draft" >>"$GITHUB_OUTPUT"
+
+      # Always the same files: a changed download stops the release.
+      - name: Get AutoHotkey and NSIS
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+          $tools = "$env:RUNNER_TEMP\tools"
+          New-Item -ItemType Directory $tools | Out-Null
+          foreach ($tool in @(
+            @('AutoHotkey', 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v1.1.37.02/AutoHotkey_1.1.37.02.zip', '6F3663F7CDD25063C8C8728F5D9B07813CED8780522FD1F124BA539E2854215F'),
+            @('NSIS', 'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.11/nsis-3.11.zip', 'C7D27F780DDB6CFFB4730138CD1591E841F4B7EDB155856901CDF5F214394FA1')
+          )) {
+            $zip = "$tools\$($tool[0]).zip"
+            Invoke-WebRequest $tool[1] -OutFile $zip -UseBasicParsing
+            if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $tool[2]) { throw "$($tool[0]) is not the file it should be." }
+            Expand-Archive $zip "$tools\$($tool[0])"
+          }
+
+      - name: Build and sign the setup
+        shell: powershell
+        env:
+          KIYOKO_UPDATE_KEY: ${{ secrets.KIYOKO_UPDATE_KEY }}
+        run: |
+          installer\build.ps1 -AutoHotkey "$env:RUNNER_TEMP\tools\AutoHotkey" -Nsis "$env:RUNNER_TEMP\tools\NSIS\nsis-3.11\makensis.exe"
+
+      - name: Write the notes
+        if: steps.check.outputs.draft == 'none'
+        shell: bash
+        env:
+          MACRO: ${{ steps.check.outputs.macro }}
+        run: |
+          tag="v$MACRO"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          # The releases before 5.0.0 have tags like version41, they don't count.
+          previous="$(git tag --list 'v[0-9]*' --sort=-v:refname | sed -n 1p)"
+
+          {
+            if [ -n "$previous" ]; then
+              # An emoji in front of the type is left out. The commit that changes the version means nothing to users.
+              commits="$(git log --no-merges --pretty='%s' "$previous..HEAD" | LC_ALL=C sed -E 's/^[^A-Za-z]+//' | grep -vE '^chore: release ' || true)"
+              # What comes after the type, like (pvp) or !, up to the colon.
+              rest='(\([^)]*\))?!?:'
+
+              # The heading already says the type, so it is left out of each line. A
+              # heading with nothing under it is left out. Fix: counts the same as fix:.
+              section() {
+                local lines
+                lines="$(grep -iE "^$2$rest" <<<"$commits" | sed -E "s/^$2$rest *//I; s/^./\U&/; s/^/- /" || true)"
+                if [ -n "$lines" ]; then printf '## %s\n%s\n\n' "$1" "$lines"; fi
+              }
+              section "⌨️ New features" feat
+              section "🐛 Fixes" fix
+              section "📚 Docs" docs
+              section "♻️ Refactors" refactor
+              section "🧪 Tests" test
+              section "🔧 Chores" chore
+
+              # Anything else keeps its whole message, since there is no heading to say what it is.
+              other="$(grep -iEv "^(feat|fix|docs|refactor|test|chore)$rest" <<<"$commits" | sed -E '/^$/d; s/^/- /' || true)"
+              if [ -n "$other" ]; then printf '## 📝 Other\n%s\n\n' "$other"; fi
+            fi
+
+            cat <<EOF
+          ## 📥 Download
+
+          <table>
+            <tbody>
+              <tr>
+                <td>🪟 Windows</td>
+                <td>⚙️ Installer (.exe)</td>
+                <td><a href="$url/releases/download/$tag/Kiyokos-Mighty-Omega_${MACRO}_x64-setup.exe">Kiyoko's Mighty Omega Macro Setup (64-bit)</a></td>
+              </tr>
+            </tbody>
+          </table>
+
+          EOF
+
+            if [ -n "$previous" ]; then
+              echo "## Contributors"
+              gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_SHA" \
+                --jq '.commits[].author.login // empty' \
+                | grep -v '\[bot\]$' | sort -u | sed 's/^/- @/' || true
+              echo
+              echo "**Full Changelog**: $url/compare/$previous...$tag"
+            fi
+          } >"$RUNNER_TEMP/notes.md"
+
+      # The apps need all three files: the setup, its signature and VERSION.json.
+      - name: Put it into the draft
+        shell: bash
+        env:
+          MACRO: ${{ steps.check.outputs.macro }}
+          DRAFT: ${{ steps.check.outputs.draft }}
+        run: |
+          tag="v$MACRO"
+          setup="dist/Kiyokos-Mighty-Omega_${MACRO}_x64-setup.exe"
+          if [ "$DRAFT" = "none" ]; then
+            gh release create "$tag" "$setup" "$setup.sig" VERSION.json \
+              --draft --title "$tag" --target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            # Keep the notes, but tag the commit that was built now.
+            gh release edit "$tag" --draft --target "$GITHUB_SHA"
+            gh release upload "$tag" "$setup" "$setup.sig" VERSION.json --clobber
+          fi
+          echo "The draft $tag is ready. Users get it when you publish it."

@@ -1,38 +1,59 @@
 name: Bug Report
-description: Something is not working right
+description: Create a report to help us improve
 labels: ["bug"]
+
 body:
-  - type: markdown
-    attributes:
-      value: |
-        ### ⚠️ **Important: Please Read Before Submitting**
-
-        **Do NOT open issues related to RDP or non-macro-related problems.**  
-        Such issues will be **closed immediately**.
-
-
   - type: checkboxes
     attributes:
       label: Already reported? *
       description: Before reporting a bug, check if it already exists in the open or closed issues.
       options:
-      - label: I have searched the existing open and closed issues.
-        required: true
+        - label: I have searched the existing open and closed issues.
+          required: true
 
-  - type: checkboxes
+  - type: dropdown
+    id: app
     attributes:
-      label: Did you check the FAQ? *
-      description: |
-        Please make sure to check the FAQ before opening an issue.
-        FAQ: https://kiyokosmacros.netlify.app/faq
+      label: Which app?
       options:
-      - label: I have read the FAQ.
-        required: true
+        - Kiyoko's Mighty Omega Macro
+        - Auto (the Auto tab)
+        - Kiyoko's PvP
+        - Kiyoko's AutoCook
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Find it at the top of the window. For Auto, also add the number from the log in the bottom right. If it's not the latest, update first and check if the bug is still there.
+      placeholder: "5.0.0, Auto 1.0.1"
+    validations:
+      required: true
+
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: Your Windows version, your screen size, and if Roblox is in full screen or in a window.
+      placeholder: "Windows 11, 1920x1080, full screen"
+    validations:
+      required: true
+
+  - type: input
+    id: training
+    attributes:
+      label: Training and settings
+      description: What you were training and what you picked there. Leave it empty if it has nothing to do with a training.
+      placeholder: "Striking Power, Rhythm, Food + Scalar"
+    validations:
+      required: false
 
   - type: textarea
     id: desc
     attributes:
-      label: Description
+      label: Describe the bug
       description: "What went wrong?"
     validations:
       required: true
@@ -46,8 +67,19 @@ body:
       required: true
 
   - type: textarea
+    id: beh
+    attributes:
+      label: Expected behavior
+      description: "A clear and concise description of what you expected to happen."
+    validations:
+      required: false
+
+  - type: textarea
     id: logs
     attributes:
       label: Images, Videos
       description: |
-        Anything that can help. Please always ATTACH and not paste them.
+        Anything that can help, like a picture of the game and of the log in the bottom right. Please always ATTACH and not paste them.
+        Make sure your webhook link and your key can't be seen, everyone can read this.
+    validations:
+      required: false

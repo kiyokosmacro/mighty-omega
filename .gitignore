@@ -1,0 +1,35 @@
+# Your own settings, the private webhook link is in here
+settings.ini
+pvp.ini
+cook.ini
+updates.ini
+stats.ini
+
+# The secret key for updates, never publish it
+update_key*
+*.key
+*.pem
+
+# The finished setup, it goes into a release and not into the repo
+/dist/
+*.exe
+*.sig
+update_test.ini
+
+# Screenshots for testing, with names of other players
+/assets/testuis/
+
+# Dev testing for the Auto tab, it needs the paid code
+/src/macro/dev/auto.ahk
+
+# Logs, backups and temporary files
+*.log
+*.tmp
+*.bak
+_check.ahk
+
+# Windows and editors
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
