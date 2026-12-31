@@ -10,7 +10,7 @@
 ; Is the body fatigue at the limit? Can be called all the time, it only looks every 3 s,
 ; every 0.4 s when it is less than 2 away from the limit, and faster in the last 0.5.
 SPFatigueHit(limit) {
-    static next := 0, lost := 0, lookAt := 0, good := "", odd := 0
+    static next := 0, lost := 0, lookAt := 0, good := "", goodAt := 0, odd := 0
     global SPFatigueNow
 
     If (FatigueStuck)
@@ -38,12 +38,17 @@ SPFatigueHit(limit) {
     }
 
     lost := 0, lookAt := 0
-    If (good != "") and (Abs(f - good) > 3) and (++odd < 6) { ; it never jumps like that, so a digit was read wrong
-        next := A_TickCount + 400
-        Return false
+    ; it never jumps like that, so a digit was read wrong. The popup of an event stays for up to 5 minutes, so it has to be
+    ; there for 6. After a longer time without a number it can be a different one: 2 a minute up, 10 down (asleep)
+    If (good != "") and (Abs(f - good) > 3 + (A_TickCount - goodAt) / (f > good ? 30000 : 6000)) {
+        odd := odd ? odd : A_TickCount
+        If (A_TickCount - odd < 360000) {
+            next := A_TickCount + 1500
+            Return false
+        }
     }
 
-    good := f, odd := 0, SPFatigueNow := f
+    good := f, goodAt := A_TickCount, odd := 0, SPFatigueNow := f
     LogFatigue(f, limit)
 
     If (f >= limit) {

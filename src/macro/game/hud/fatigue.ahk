@@ -293,7 +293,8 @@ HUD_FatigueFrom(ink, w, h, pics, x0, colon, sure := false) {
         text := hit.ch text, from += bx - hit.adv * size
     }
 
-    return RegExMatch(text, "^\d{1,3}(\.\d{1,2})?$") and text <= 100 ? text + 0 : ""
+    ; the game always writes two digits behind the dot, only 0% has none. The popup of an event made 66 out of 22.60 (31 Dec 2026)
+    return RegExMatch(text, "^(0|\d{1,3}\.\d\d)$") and text <= 100 ? text + 0 : ""
 }
 
 ; How well a character fits at this place, 1 = the same.

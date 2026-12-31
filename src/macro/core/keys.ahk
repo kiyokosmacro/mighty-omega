@@ -68,7 +68,7 @@ WaitForK:
     SeeAsked := true
     Notify("Can not read your HP and stamina")
     KeyK(false) ; K does nothing while the box is open
-    MsgBox, 262192, Kiyoko's Mighty Omega Macro, Can not read your HP and stamina.`n`nAre you in the game and not in a menu? Then turn off NVIDIA game filters, ReShade, shaders and HDR.`n`nAfter that press K again.
+    MsgBox, 262192, Kiyoko's Mighty Omega Macro, Can not read your HP and stamina.`n`nAre you in the game and not in a menu? Close the chat if it is over your bars, and turn off NVIDIA game filters, ReShade, shaders and HDR.`n`nAfter that press K again.
     KeyK(true)
     WinActivate, ahk_exe RobloxPlayerBeta.exe
     Notify("Press on K to continue")

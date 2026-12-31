@@ -118,6 +118,9 @@ HUD_BarStillThere(s, bar) {
     if (HUD_IsBarPx(s, past + 2, bar.y) and HUD_IsBarPx(s, past + 6, bar.y))
         return false
 
+    if (!HUD_BarWhole(s, bar))
+        return false
+
     if (HUD_BarFlashes(s, bar))
         return true
 
@@ -131,6 +134,28 @@ HUD_BarStillThere(s, bar) {
     return (n > 0 and hit / n >= 0.9)
 }
 
+; Is it the whole bar? Something can be over the bars when it is found, a chat or the overlay of Discord: then it began too late
+; or a piece of that was part of it, and hunger, stamina and body fatigue could not be read anymore after it was gone (31 Dec 2026).
+; Is the same bar found again and again, it counts for the rest of 2 seconds, or it would look for it in every picture
+HUD_BarWhole(s, bar) {
+    static asked := "", at := 0, n := 0
+
+    left := 0, first := 0, last := 0, near := 0, mid := (bar.x1 + bar.x2) // 2, gap := HUD_BarGap(s)
+    for _, d in [2, 6, 10, 14]  ; there is a dark line between the full and the empty part, so not only one place
+        left += HUD_IsBarPx(s, bar.x1 - gap - d, bar.y) ? 1 : 0
+    for _, d in [1, 4, 7, 10]
+        first += HUD_IsBarPx(s, bar.x1 + d, bar.y) ? 1 : 0, last += HUD_IsBarPx(s, bar.x2 - d, bar.y) ? 1 : 0
+    Loop, % gap + 1  ; HUD_BarPct gives up when the bar does not start right there
+        near += HUD_IsBarPx(s, bar.x1 + A_Index - 1, bar.y) ? 1 : 0
+    high := HUD_IsBarPx(s, mid, bar.yt - 2) and HUD_IsBarPx(s, mid, bar.yt - 3) or HUD_IsBarPx(s, mid, bar.yb + 2) and HUD_IsBarPx(s, mid, bar.yb + 3)
+    if (left < 2 and near and first > 1 and last > 1 and !high)
+        return true
+
+    me := bar.x1 " " bar.x2 " " bar.y
+    if (me != asked or A_TickCount - at >= 2000)
+        asked := me, at := A_TickCount, n := 0
+    return ++n > 4  ; four, because bars, combat tag, purple bar and body fatigue each remember it
+}
 ; No stamina left: the whole empty bar flashes between grey and red (90,90,90 to 255,71,74), everywhere the same color (29 Dec 2026)
 HUD_BarFlashes(s, bar) {
     if (!IsObject(bar))
