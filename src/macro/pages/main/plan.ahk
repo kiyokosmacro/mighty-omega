@@ -251,8 +251,9 @@ PlanDraw() {
 ; Changing it
 ; ------------------------------------------------------------
 
-; Another training or number in one of the places
+; Another training or number in one of the places. Critical: two of these at the same time mixed up the lines
 PlanPick:
+    Critical
     If (SubStr(A_GuiControl, 3) > 11) ; a number
         PlanNoZero(A_GuiControl)
     PlanRead()
@@ -301,6 +302,7 @@ PlanKey(char, box) {
 ; Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z). The steps belong to the line and not to the box, the boxes show other lines after scrolling
 PlanUndo(box, forward) {
     global PlanBoxes, PlanRows, PlanTop, PlanSlots
+    Critical
     PlanRead()  ; the last key may not be in the steps yet
     ctrl := PlanBoxes[box], n := SubStr(ctrl, 3), much := n < 17
     i := much ? PlanTop + n - 11 : PlanSlots[n - 43].from, row := PlanRows[i]
@@ -333,7 +335,7 @@ PlanNoZero(box) {
     GuiControlGet, now,, %box%
     if (SubStr(box, 3) > 16)
         good := RegExReplace(now, "\D|^0+")
-    else if (RegExMatch(now, "^([1-9]\d{0,3}|[1-9]\d?\.\d{0,2})?$")) ; 325 = the dot was deleted
+    else if (RegExMatch(now, "^([1-9]\d{0,3}|[1-9]\d?\.\d{0,2}|0\.\d{1,2})?$")) ; 325 = the dot was deleted, 0.8 = what is left in a bracket
         return
     else
         RegExMatch(StrReplace(OneSeparator(now), ",", "."), "^[1-9]\d?(\.\d{0,2})?", good)
@@ -343,6 +345,7 @@ PlanNoZero(box) {
 
 ; Left a number box: an empty one gets its number back. Not while typing, or 3 could not be changed to 5
 PlanFill:
+    Critical
     If (OpenTab != "PL" or PlanGap)
         Return
     PlanRead(), PlanFresh(), PlanShow()
@@ -445,6 +448,7 @@ PlanOften(from, text) {
 
 ; A new line gets what is left in the last bracket, or a full session
 PlanAdd:
+    Critical
     PlanRead(), PlanFresh()
     If (PlanRows.Length() >= 99)
         Return
@@ -459,6 +463,7 @@ Return
 
 ; The line next to it in the same bracket gets its part
 PlanRemove:
+    Critical
     PlanRead()
     PlanGone := PlanTop + SubStr(A_GuiControl, 3) - 21, PlanLast := PLAN_GroupOf(PlanRows, PlanGone), PlanRows[PlanGone].rest := ""
     If (PlanLast.from < PlanLast.to)
@@ -469,11 +474,13 @@ Return
 
 ; No line left = the plan is gone, and Custom Plan with it
 PlanSave:
+    Critical
     PlanRead(), PlanFresh()
     GuiControlGet, PlanLoop,, pl28
     GuiControlGet, PlanExit,, pl42
     GuiControlGet, AutoPick,, au2
     PLAN_Write(PlanRows, PlanLoop, PlanExit)
+    Critical, Off
     If (PlanRows.Length())
         AutoPick := "Custom Plan"
     Else If (AutoPick = "Custom Plan")
@@ -504,6 +511,7 @@ PlanMove:
         PlanHeld := PlanMoveTo(PlanHeld, PlanMouse - PlanWinY)
         Sleep, 10
     }
+    Critical
     PlanGap := 0, PLAN_Fit(PlanRows, false), PlanFresh(), PlanShow()
     PlanCard("")
 Return
