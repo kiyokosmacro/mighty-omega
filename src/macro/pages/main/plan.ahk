@@ -88,6 +88,7 @@ PlanLeave:
     GuiControlGet, PlanLoop,, pl28
     GuiControl, % PlanLoop ? "Hide" : "Show", pl41
     GuiControl, % PlanLoop ? "Hide" : "Show", pl42
+    PlanEnds()
 Return
 
 ; Puts the lines from PlanTop on into the 5 places. Only what is different gets touched: drawing the whole page again flashed while scrolling
@@ -189,7 +190,6 @@ PlanBrackets(fresh := false) {
 
         if (g) {
             PlanText("pl" i + 43, PlanRows[g.from].often), PlanText("pl" i + 53, "Session " g.no)
-            PlanText("pl" i + 58, g.sum > 64.99 ? "65 %, bed" : PLAN_Num(65 - g.sum) " % left")
         }
 
         for n, show in {43: g, 48: g, 53: g, 58: g, 63: opens, 68: g, 73: closes} {
@@ -198,6 +198,15 @@ PlanBrackets(fresh := false) {
                 PlanPlace("pl" i + n, "", was[n "s" i] := show)
         }
     }
+    PlanEnds()
+}
+
+; How the brackets end. The last one can be less than 65: with Loop something is missing, without it the plan stops there and there is no bed
+PlanEnds() {
+    global PlanSlots
+    GuiControlGet, loop,, pl28
+    for i, g in PlanSlots
+        PlanText("pl" i + 58, g.sum > 64.99 ? "65 %, bed" : loop ? PLAN_Num(65 - g.sum) " % left" : PLAN_Num(g.sum) "% end")
 }
 
 ; Only when it is different, or it flashes
@@ -342,9 +351,22 @@ Return
 ; What the boxes show is what counts again, and the next number typed starts from here
 PlanFresh() {
     global PlanRows, PlanBase
-    PlanBase := ""
+    PlanBase := "", PlanRest()
     for _, row in PlanRows
         row.text := PLAN_Num(row.add), row.count := PLAN_Clean(row.count), row.often := row.count
+}
+
+; Without Loop: more was typed in the last line than fits before the bed, so the rest is a line of its own after it
+PlanRest() {
+    global PlanRows
+    GuiControlGet, loop,, pl28
+    row := PlanRows[PlanRows.Length()], rest := row.rest
+    for _, one in PlanRows
+        one.rest := ""
+    if (!rest or loop or PlanRows.Length() >= 99)
+        return
+    row.steps := PlanStep(row.steps, row.text, PLAN_Num(row.add))
+    PlanRows.Push({name: row.name, count: row.count, add: rest})
 }
 
 ; Takes over what was changed in the 5 places. Only one box can be different, the others follow in PlanShow
@@ -385,6 +407,7 @@ PlanRead() {
 ; A new % for line i. While typing it always starts from how it was before (PlanBase), or 3 on the way to 32 would already mix up the others
 PlanTyped(i, text) {
     global PlanRows, PlanBase
+    GuiControlGet, loop,, pl28
     if (PlanBase.line != i) {
         PlanBase := {line: i, rows: []}
         for _, row in PlanRows
@@ -403,7 +426,11 @@ PlanTyped(i, text) {
     for _, row in PlanRows
         row.often := row.count
 
-    if (much != "" and (mine.add < much or RTrim(OneSeparator(text), ".,") > 65)) ; more than what is left
+    mine.rest := !loop and i = PlanRows.Length() and much > mine.add ? Round(much - mine.add, 2) : "" ; PlanRest makes a line of it when the box is left
+    if (mine.rest) {
+        if (RTrim(OneSeparator(text), ".,") > 65)
+            text := PLAN_Num(much)
+    } else if (much != "" and (mine.add < much or RTrim(OneSeparator(text), ".,") > 65)) ; more than what is left
         text := PLAN_Num(mine.add)
     mine.steps := PlanStep(mine.steps, mine.text, text), mine.text := text
 }
@@ -418,7 +445,7 @@ PlanOften(from, text) {
 
 ; A new line gets what is left in the last bracket, or a full session
 PlanAdd:
-    PlanRead()
+    PlanRead(), PlanFresh()
     If (PlanRows.Length() >= 99)
         Return
     PlanLast := PLAN_Groups(PlanRows), PlanLast := PlanLast[PlanLast.Length()]
@@ -433,7 +460,7 @@ Return
 ; The line next to it in the same bracket gets its part
 PlanRemove:
     PlanRead()
-    PlanGone := PlanTop + SubStr(A_GuiControl, 3) - 21, PlanLast := PLAN_GroupOf(PlanRows, PlanGone)
+    PlanGone := PlanTop + SubStr(A_GuiControl, 3) - 21, PlanLast := PLAN_GroupOf(PlanRows, PlanGone), PlanRows[PlanGone].rest := ""
     If (PlanLast.from < PlanLast.to)
         PlanRows[PlanGone < PlanLast.to ? PlanGone + 1 : PlanGone - 1].add += PlanRows[PlanGone].add
     PlanRows.RemoveAt(PlanGone), PlanFresh()
@@ -442,7 +469,7 @@ Return
 
 ; No line left = the plan is gone, and Custom Plan with it
 PlanSave:
-    PlanRead()
+    PlanRead(), PlanFresh()
     GuiControlGet, PlanLoop,, pl28
     GuiControlGet, PlanExit,, pl42
     GuiControlGet, AutoPick,, au2
@@ -465,7 +492,7 @@ Return
 
 ; The three lines in front of it are held: it is on a card at the mouse, and the list shows where it will land
 PlanMove:
-    PlanRead()
+    PlanRead(), PlanFresh()
     PlanHeld := PlanTop + SubStr(A_GuiControl, 3) - 34, PlanNext := 0
     PlanCard(PlanRows[PlanHeld])
     PlanGap := PlanHeld, PlanShow()
@@ -582,14 +609,14 @@ PLAN_Load() {
         if (InStr("|" PLAN_Names() "|", "|" part[1] "|") and part[1] != "")
             lines.Push({name: part[1], count: PLAN_Clean(part[2]), add: PLAN_Val(part[3])})
     }
-    PLAN_Fit(lines)
+    PLAN_Fit(lines, loop = 1)
 
     return lines.Length() ? {lines: lines, loop: loop = 1, leave: leave} : ""
 }
 
 ; How far he is only counts for the same lines, so another plan starts from the top
 PLAN_Write(rows, loop, leave := "Do Nothing") {
-    text := "", PLAN_Fit(rows)
+    text := "", PLAN_Fit(rows, loop) ; without Loop it may stop before 65
     for _, row in rows
         text .= (text = "" ? "" : ",") row.name ":" PLAN_Clean(row.count) (row.add < 65 ? ":" PLAN_Num(row.add) : "")
 
