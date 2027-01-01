@@ -161,4 +161,5 @@ LIC_Ticket(key) {
 
 LIC_SaveTicket(key, ticket) {
     RegWrite, REG_SZ, HKCU\Software\KiyokoMacro, % SubStr(LIC_Sha256Hex(key), 1, 16), % SEC_Lock(ticket)
+    RS_Flush() ; the PC can lose its power any time, and an older ticket looks like a copied key
 }
