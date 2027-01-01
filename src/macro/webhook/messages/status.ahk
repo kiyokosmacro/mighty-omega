@@ -70,7 +70,10 @@ WH_Hello() {
         return
     WH_S.hello := true, WH_S.begin := WH_S.tick := A_TickCount
     WH_Day() ; the summary of the last time, when its 24 hours are over
-    WH_Event((WH_S.auto ? "Auto: " : "") WH_S.name " started", "The macro is running now. You get a message here when something happens.")
+    If (WH_S.auto and BackAfter != "")
+        WH_Event("Your PC restarted", "It was off for about " WH_Time(Max(60, BackAfter) * 1000) ". Auto goes on with " WH_S.name ".", 0xE0A13A, true)
+    else
+        WH_Event((WH_S.auto ? "Auto: " : "") WH_S.name " started", "The macro is running now. You get a message here when something happens.")
 }
 
 ; The training is over: the last message says why, the status message goes away

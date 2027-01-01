@@ -203,7 +203,7 @@ LogHover() {
     static since := 0, moved := false, lx := 0, ly := 0
 
     If (IsFunc("WH_PauseCheck")) ; AutoCook has no Discord
-        Func("WH_PauseCheck").Call()
+        Func("WH_PauseCheck").Call(), Func("RS_Mark").Call()
     Func("AU_LockCheck").Call() ; only Auto has it
     TrayIcon(), OthersTrain(), LogKeyLook()
     If (LogBottom() != LogAt) ; the other log opened, closed or grew

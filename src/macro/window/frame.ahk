@@ -56,9 +56,9 @@ Return
 
 ShowWindow:
     UI_Fit(MainHwnd)
-    If (!AutoMode)
+    If (!AutoMode and BackAfter = "")
         Gui, Show, w480 h300
-    If (!AutoMode)
+    If (!AutoMode and BackAfter = "")
         FrontSoon()
     WinSet, Region, 0-0 R6-6 w480 h300
     UP_Start("macro", Version)
@@ -66,6 +66,8 @@ ShowWindow:
     Notify("Successfully Loaded Macro")Notify("Started at " A_Hour ":" A_Min ":" A_Sec)
     If (AutoMode)
         SetTimer, % "AutoStart", -10 ; in the paid part
+    Else If (BackAfter != "")
+        SetTimer, RestartAsk, -10
 Return
 
 ; ------------------------------------------------------------

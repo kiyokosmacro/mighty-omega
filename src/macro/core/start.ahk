@@ -32,6 +32,23 @@ If (AutoMode)
 Else
     LIC_CloseAuto() ; like #SingleInstance, for the one that runs Auto
 
+; the PC restarted while Auto was running, see src\macro\window\restart.ahk. BackAfter = for how many seconds it was gone, "" = a normal start
+global RestartOver := false, BackAfter := ""
+If (AutoMode) {
+    EnvGet, BackAfter, KIYOKO_BACK
+    EnvSet, KIYOKO_BACK
+    OnExit("RS_Exit")
+} Else If (A_Args[1] = "/goon") { ; opened by Windows
+    BackAfter := RS_On() ? RS_Since() : ""
+    If (BackAfter = "")
+        ExitApp
+    OnExit("RS_Exit")
+} Else {
+    RS_Clear()
+    If (RS_On())
+        RS_Startup(true) ; it can be in another folder now
+}
+
 If (!FileExist(SetFile) and FileExist("settings.ini")) {
     FileCopy, settings.ini, %SetFile%
     IniDelete, %SetFile%, Data ; the boxes were different then, only the webhook and the user ID are taken over

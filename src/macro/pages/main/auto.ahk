@@ -46,6 +46,8 @@ BuildAuto:
     Gui, Add, Text, x163 y50 w67 Right vau30 gPagePlan HwndPlanLinkHwnd, Make a plan
     Gui, Add, Text, x80 y255         vau25 gAutoChangeKey HwndChangeKeyHwnd, Change key
     Gui, Font, norm cBlack
+    Gui, Add, Checkbox, % "x172 y254 w14 h16 vau33 gRestartPick Checked" RS_On()
+    Gui, Add, Text, x190 y255 w140 h16 vau34 gRestartText, Go on after a restart
 
     ; without a key only this is shown, in the middle of the page
     SavedKey := SEC_Read("Auto", "Key")
@@ -99,6 +101,8 @@ AutoBoxes:
     GuiControl, % AutoLocked ? "Hide" : "Show", au31
     GuiControl, % AutoLocked ? "Hide" : "Show", au30
     GuiControl, % AutoLocked ? "Hide" : "Show", au32
+    GuiControl, % AutoLocked or ReaderPid ? "Hide" : "Show", au33
+    GuiControl, % AutoLocked or ReaderPid ? "Hide" : "Show", au34
     If (AutoLocked) {
         GuiControl, MoveDraw, au24, % "x" (AutoCancel ? 160 : 220) ; Unlock is in the middle without Cancel
         If (AutoHeld)

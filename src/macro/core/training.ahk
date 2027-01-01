@@ -88,6 +88,7 @@ StopMacro(reason, leave := "", pics := "shot", title := "") {
         WH_Count("Sessions", WH_S.name)
     After := leave = "Exit Roblox" ? "`nClosing Roblox." : leave = "Shutdown" ? "`nShutting down your PC." : ""
     Notify(reason), WH_Event(title != "" ? title : Finished ? "Finished" : "The macro stopped", reason After, title != "" ? 0xE5484D : Finished ? 0x4A90D9 : 0xE0A13A, true, pics, WH_Total()), WH_End()
+    RS_Clear() ; it is over, so a restart does not start it again
     Sleep, 1000
     Switch leave {
         case "Exit Roblox": {

@@ -57,6 +57,7 @@ Return
 #Include %A_ScriptDir%\src\macro\window\frame.ahk
 #Include %A_ScriptDir%\src\macro\window\tabs.ahk
 #Include %A_ScriptDir%\src\macro\window\tray.ahk
+#Include %A_ScriptDir%\src\macro\window\restart.ahk
 #Include %A_ScriptDir%\src\macro\window\number-box.ahk
 
 ; ------------------------------------------------------------

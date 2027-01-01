@@ -319,6 +319,7 @@ Section "Uninstall"
   Delete "$DESKTOP\${PVP}${LINK}.lnk"
   Delete "$DESKTOP\${COOK}${LINK}.lnk"
   DeleteRegKey HKCU "${UNKEY}"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${APP}${LINK}"
   RMDir /r "$LOCALAPPDATA\${ID}\Update"
 !ifndef TEST
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PVP}"
