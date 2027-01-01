@@ -208,7 +208,7 @@ Return
 #Include %A_ScriptDir%\src\shared\update\install.ahk
 
 ; ------------------------------------------------------------
-; Dev testing, never in the setup. auto.ahk is only on the PC of the owner. Without the files nothing is missing
+; Dev testing, never in the setup
 ; ------------------------------------------------------------
 
 #Include *i %A_ScriptDir%\src\macro\dev\testing.ahk

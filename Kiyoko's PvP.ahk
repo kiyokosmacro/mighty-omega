@@ -1,7 +1,6 @@
 ; ============================================================
 ; Kiyoko's PvP.ahk
-; Starts Kiyoko's PvP: small macros for fights, on their own. They only do something while Roblox is in front,
-; and nothing at all while Kiyoko's Macro is training.
+; Starts PvP: loads the settings, then builds the window and opens it.
 ;
 ; Copyright (c) 2026 fr0st (https://fr0st.xyz)
 ; PolyForm Noncommercial 1.0.0, see LICENSE.

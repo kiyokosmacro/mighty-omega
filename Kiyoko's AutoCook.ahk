@@ -64,7 +64,7 @@ Return
 #Include %A_ScriptDir%\src\cook\cooking\stock.ahk
 
 ; ------------------------------------------------------------
-; Reading the game, the same code as in Kiyoko's Macro
+; Reading the game
 ; ------------------------------------------------------------
 
 #Include %A_ScriptDir%\src\macro\game\screen\capture.ahk
