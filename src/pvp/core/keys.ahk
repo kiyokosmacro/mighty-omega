@@ -11,11 +11,13 @@
 ; In the game
 ; ------------------------------------------------------------
 
+; $ and not *: with Shift, Ctrl or Alt the key belongs to Roblox (Shift + F2). Other keys like W can be held
+
 BuildKeys:
     Hotkey, IfWinActive, ahk_exe RobloxPlayerBeta.exe
     For i, m in Macros
         If (m.key != "None")
-            Hotkey, % "*" m.key, ToggleKey, On UseErrorLevel
+            Hotkey, % "$" m.key, ToggleKey, On UseErrorLevel
     Hotkey, IfWinActive
     KeysSet()
 Return
@@ -26,7 +28,7 @@ KeysSet() {
     Hotkey, IfWinActive, ahk_exe RobloxPlayerBeta.exe
     For i, m in Macros {
         If (m.key != "None")
-            Hotkey, % "*" m.key, % Paused ? "Off" : "On", UseErrorLevel
+            Hotkey, % "$" m.key, % Paused ? "Off" : "On", UseErrorLevel
         For _, k in m.hot
             Hotkey, %k%, % m.on and !Paused ? "On" : "Off", UseErrorLevel
     }
@@ -80,10 +82,10 @@ SetKey(i, key) {
     m := Macros[i]
     Hotkey, IfWinActive, ahk_exe RobloxPlayerBeta.exe
     If (m.key != "None")
-        Hotkey, % "*" m.key, Off, UseErrorLevel
+        Hotkey, % "$" m.key, Off, UseErrorLevel
     m.key := key
     If (key != "None")
-        Hotkey, % "*" key, ToggleKey, On UseErrorLevel
+        Hotkey, % "$" key, ToggleKey, On UseErrorLevel
     Hotkey, IfWinActive
     KeysSet()
     IniWrite, %key%, %Ini%, % m.id, Key
