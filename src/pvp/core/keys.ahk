@@ -12,12 +12,26 @@
 ; ------------------------------------------------------------
 
 BuildKeys:
-    Hotkey, If, RobloxFront()
+    Hotkey, IfWinActive, ahk_exe RobloxPlayerBeta.exe
     For i, m in Macros
         If (m.key != "None")
             Hotkey, % "*" m.key, ToggleKey, On UseErrorLevel
-    Hotkey, If
+    Hotkey, IfWinActive
+    KeysSet()
 Return
+
+; Switches the hotkeys of every macro. Not with #If: then Windows waits for an answer of this script at every key and click,
+; and while it is busy clicking the mouse stands still for 0.3 s and the camera jumps
+KeysSet() {
+    Hotkey, IfWinActive, ahk_exe RobloxPlayerBeta.exe
+    For i, m in Macros {
+        If (m.key != "None")
+            Hotkey, % "*" m.key, % Paused ? "Off" : "On", UseErrorLevel
+        For _, k in m.hot
+            Hotkey, %k%, % m.on and !Paused ? "On" : "Off", UseErrorLevel
+    }
+    Hotkey, IfWinActive
+}
 
 ; Every press switches at once. Holding the key counts as one press
 ToggleKey:
@@ -64,13 +78,14 @@ KeyWrong(key, i) {
 
 SetKey(i, key) {
     m := Macros[i]
-    Hotkey, If, RobloxFront()
+    Hotkey, IfWinActive, ahk_exe RobloxPlayerBeta.exe
     If (m.key != "None")
         Hotkey, % "*" m.key, Off, UseErrorLevel
     m.key := key
     If (key != "None")
         Hotkey, % "*" key, ToggleKey, On UseErrorLevel
-    Hotkey, If
+    Hotkey, IfWinActive
+    KeysSet()
     IniWrite, %key%, %Ini%, % m.id, Key
 }
 
@@ -89,6 +104,3 @@ FocusAway:
     GuiControl, 1:Focus, % "Box" TopRow * 2 + 1
 Return
 
-; Hotkey, If in BuildKeys only works when this line is somewhere in the code
-#If RobloxFront()
-#If

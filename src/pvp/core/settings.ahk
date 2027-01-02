@@ -41,6 +41,8 @@ For i, m in Macros
                 Break
             }
 
+KeysSet()
+
 IniRead, InTray, %Ini%, Settings, StartInTray, 0
 IniRead, ToTray, %Ini%, Settings, CloseToTray, 1
 RegRead, WithWindows, %RunList%, Kiyoko's PvP

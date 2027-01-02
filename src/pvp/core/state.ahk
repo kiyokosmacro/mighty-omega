@@ -10,6 +10,7 @@
 ; On and off
 SetMacro(i, on, inGame := false) {
     m := Macros[i], m.on := on ? 1 : 0
+    KeysSet()
     GuiControl, 1:, Box%i%, % m.on
     ShowState()
     IniWrite, % m.on, %Ini%, % m.id, On

@@ -16,6 +16,7 @@ CheckTraining() {
     If (now = Paused)
         Return
     Paused := now
+    KeysSet()
     ShowState()
 }
 

@@ -12,11 +12,11 @@ SpeedReady() {
     Return Macros[1].on and RobloxFront()
 }
 
-#If SpeedReady()
+#IfWinActive ahk_exe RobloxPlayerBeta.exe
 ~$LButton::
     While (GetKeyState("LButton", "P") and SpeedReady()) {
         Click
         Sleep, 3
     }
 Return
-#If
+#IfWinActive
