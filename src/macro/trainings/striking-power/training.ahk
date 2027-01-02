@@ -210,7 +210,7 @@ SPStart: ; the Auto tab comes in here
                 AU_Log("running, stamina " Round(RunFrom))
             Sleep, 1000
             Gosub, RunStart
-            RunTimer := A_TickCount, StamSeen := RunTimer
+            RunTimer := A_TickCount, StamSeen := RunTimer, RunTries := 1, RunPeak := "", RunFell := false
             If (SP2 = "Rhythm")
                 Message("Running in place, then punching")
 
@@ -223,7 +223,7 @@ SPStart: ; the Auto tab comes in here
                 If (!RunOn) { ; K let go of the keys, now it goes on
                     Gosub, RunStart
                     stam := HUD_Read().stam
-                    RunTimer := A_TickCount, StamSeen := RunTimer, RunFrom := stam = "" ? RunFrom : stam
+                    RunTimer := A_TickCount, StamSeen := RunTimer, RunFrom := stam = "" ? RunFrom : stam, RunPeak := "", RunFell := false
                 }
 
                 If (SPFatigueHit(SP6)) {
@@ -246,11 +246,30 @@ SPStart: ; the Auto tab comes in here
                     Break
                 }
 
-                ; not lower after 7s = the run did not start, 60s = something is wrong
+                ; the game sometimes misses the start, mostly the first one. A full bar needs up to 2.5s until it goes down
+                If (stam != "") {
+                    RunPeak := RunPeak = "" ? stam : Max(RunPeak, stam)
+                    If (stam <= RunPeak - 0.5)
+                        RunFell := true
+                }
+
+                If (!RunFell and stam != "" and RunTries < 3 and A_TickCount - RunTimer > 4000) {
+                    RunTries++, OldRun := !OldRun
+                    Notify("The run did not start, trying again")
+                    If (AutoWalk)
+                        AU_Log("the run did not start, try " RunTries)
+                    Gosub, RunStop
+                    Sleep, 150
+                    Gosub, RunStart
+                    RunTimer := A_TickCount, StamSeen := RunTimer, RunPeak := ""
+                    Continue
+                }
+
+                ; still not lower after 7s, 60s = something is wrong
                 If (A_TickCount - RunTimer > 7000 and stam >= RunFrom - 2) or (A_TickCount - RunTimer > 60000) {
                     If (stam >= RunFrom - 2) { ; he only stood there: start the other way next time
                         OldRun := !OldRun
-                        Notify("The run did not start, trying the " (OldRun ? "old" : "new") " way")
+                        Notify("The run did not start, trying again")
                     }
 
                     Gosub, RunStop
