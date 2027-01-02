@@ -9,4 +9,5 @@
 ; Contributions are welcome. Do not sell this code.
 ; ============================================================
 
-global Macros := [{id: "Speed", name: "Fast M1", about: "Hold left click to punch fast", key: "F2", on: 0, hot: ["~$LButton"]}]
+global Macros := [{id: "Speed", name: "Fast M1", about: "Hold left click to punch fast", key: "F2", on: 0, hot: ["~$LButton"]}
+    , {id: "AutoRun", name: "Auto Run", about: "Hold W to run right away", key: "F3", on: 0, hot: ["*$sc011", "*$sc011 up"]}]

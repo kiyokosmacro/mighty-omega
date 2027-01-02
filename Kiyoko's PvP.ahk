@@ -61,6 +61,7 @@ Return
 ; ------------------------------------------------------------
 
 #Include %A_ScriptDir%\src\pvp\macros\fast-m1.ahk
+#Include %A_ScriptDir%\src\pvp\macros\auto-run.ahk
 
 ; ------------------------------------------------------------
 ; Shared
